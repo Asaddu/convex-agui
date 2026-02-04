@@ -12,8 +12,8 @@ This component enables Convex Agents to communicate with AG-UI compatible fronte
 
 ```
 Frontend (CopilotKit/AG-UI client)
-    ↓ AG-UI RunAgentInput
-HTTP Action (this component)
+    ↓ AG-UI RunAgentInput (POST)
+Your app's convex/http.ts (mounts AGUIHandler)
     ↓ calls
 Convex Agent (@convex-dev/agent)
     ↓ Vercel AI SDK stream
@@ -30,7 +30,37 @@ npm install @asaddu/convex-agui
 
 ## Usage
 
-TODO: Add usage instructions once implementation is complete.
+### 1. Mount the AG-UI endpoint in your app
+
+In your `convex/http.ts`:
+
+```typescript
+import { httpRouter } from "convex/server";
+import { AGUIHandler } from "@asaddu/convex-agui";
+
+const http = httpRouter();
+
+// Mount AG-UI endpoint at /agui/agent
+const agui = new AGUIHandler();
+agui.registerRoutes(http);
+
+export default http;
+```
+
+### 2. Configure your frontend
+
+Point your AG-UI client (e.g., CopilotKit) to:
+```
+https://YOUR_CONVEX_URL/agui/agent
+```
+
+## Configuration
+
+```typescript
+const agui = new AGUIHandler({
+  pathPrefix: "/custom-path", // default: "/agui"
+});
+```
 
 ## Development
 
@@ -38,3 +68,7 @@ TODO: Add usage instructions once implementation is complete.
 npm install
 npm run dev
 ```
+
+## License
+
+MIT
