@@ -1,0 +1,14 @@
+{
+  "name": "convex-agui-example",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "npx convex dev"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^1.0.0",
+    "@asaddu/convex-agui": "file:..",
+    "@convex-dev/agent": "^0.3.2",
+    "convex": "^1.21.0"
+  }
+}
