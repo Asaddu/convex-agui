@@ -1,0 +1,40 @@
+{
+  "name": "@asaddu/convex-agui",
+  "version": "0.0.1",
+  "description": "AG-UI protocol integration for Convex Agents",
+  "author": "Asaddu",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/client/index.js",
+  "types": "./dist/client/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/client/index.d.ts",
+      "import": "./dist/client/index.js"
+    },
+    "./convex.config": {
+      "types": "./dist/component/convex.config.d.ts",
+      "import": "./dist/component/convex.config.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "convex": "^1.21.0",
+    "@convex-dev/agent": "^0.3.0",
+    "@ag-ui/core": "^0.0.21"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  },
+  "peerDependencies": {
+    "convex": "^1.21.0"
+  }
+}
