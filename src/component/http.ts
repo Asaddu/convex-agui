@@ -1,4 +1,4 @@
-import { httpAction } from "./_generated/server";
+import { httpActionGeneric } from "convex/server";
 import { EventType } from "@ag-ui/core";
 
 /**
@@ -7,7 +7,7 @@ import { EventType } from "@ag-ui/core";
  * Receives: RunAgentInput (threadId, runId, messages, tools, state)
  * Returns: SSE stream of AG-UI events
  */
-export const agentEndpoint = httpAction(async (ctx, request) => {
+export const agentEndpoint = httpActionGeneric(async (ctx, request) => {
   // Parse AG-UI RunAgentInput from request body
   const input = await request.json();
   const { threadId, runId, messages, tools, state } = input;

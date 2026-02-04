@@ -28,8 +28,8 @@
   },
   "dependencies": {
     "convex": "^1.21.0",
-    "@convex-dev/agent": "^0.3.0",
-    "@ag-ui/core": "^0.0.21"
+    "@convex-dev/agent": "^0.3.2",
+    "@ag-ui/core": "^0.0.44"
   },
   "devDependencies": {
     "typescript": "^5.0.0"
