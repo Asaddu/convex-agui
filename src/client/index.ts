@@ -1,4 +1,5 @@
-import { httpActionGeneric, HttpRouter } from "convex/server";
+import { httpActionGeneric } from "convex/server";
+import type { HttpRouter } from "convex/server";
 import {
   EventType,
   type RunAgentInput,

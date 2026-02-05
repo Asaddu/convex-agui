@@ -1,76 +1,52 @@
 # @asaddu/convex-agui
 
-AG-UI protocol integration for Convex Agents.
+AG-UI protocol integration for Convex Agents. Enables Convex Agents to communicate with AG-UI compatible frontends like [CopilotKit](https://copilotkit.ai).
 
-This package enables Convex Agents to communicate with AG-UI compatible frontends like [CopilotKit](https://copilotkit.ai).
+## What is AG-UI?
 
-## Status
-
-🚧 **Work in Progress** - This package is under active development.
-
-## Architecture
-
-```
-Frontend (CopilotKit/AG-UI client)
-    ↓ AG-UI RunAgentInput (POST)
-Your app's convex/http.ts (mounts AGUIHandler)
-    ↓ agentExecutor callback
-Convex Agent (@convex-dev/agent)
-    ↓ Vercel AI SDK fullStream
-Translate stream parts → AG-UI events
-    ↓
-SSE Response with AG-UI events
-```
+[AG-UI](https://github.com/ag-ui-protocol/ag-ui) is an open protocol for connecting AI agents to frontend applications. It defines a standard set of events streamed over SSE (Server-Sent Events), enabling real-time, bidirectional communication between agents and UIs.
 
 ## Installation
 
-```bash
-npm install @asaddu/convex-agui
+```sh
+npm install @asaddu/convex-agui @ag-ui/core
+```
+
+### Convex Component Setup
+
+Create or update your `convex/convex.config.ts` to install the component:
+
+```ts
+// convex/convex.config.ts
+import { defineApp } from "convex/server";
+import agui from "@asaddu/convex-agui/convex.config.js";
+
+const app = defineApp();
+app.use(agui);
+
+export default app;
 ```
 
 ## Usage
 
-### 1. Create your Convex Agent
+Register the AG-UI HTTP endpoint in your `convex/http.ts`:
 
-```typescript
-// convex/agents.ts
-import { Agent } from "@convex-dev/agent";
-import { openai } from "@ai-sdk/openai";
-import { components } from "./_generated/api";
-
-export const myAgent = new Agent(components.agent, {
-  name: "MyAgent",
-  languageModel: openai("gpt-4o"),
-  instructions: "You are a helpful assistant.",
-});
-```
-
-### 2. Mount the AG-UI endpoint
-
-In your `convex/http.ts`:
-
-```typescript
+```ts
+// convex/http.ts
 import { httpRouter } from "convex/server";
-import { AGUIHandler, convertAGUIMessagesToPrompt } from "@asaddu/convex-agui";
-import { myAgent } from "./agents";
+import { AGUIHandler } from "@asaddu/convex-agui";
 
 const http = httpRouter();
-
 const agui = new AGUIHandler();
 
 agui.registerRoutes(http, {
   agentExecutor: async (ctx, options) => {
-    // Convert AG-UI messages to prompt
-    const prompt = convertAGUIMessagesToPrompt(options.messages);
-
-    // Call your Convex Agent
+    // Call your Convex Agent and return its Vercel AI SDK fullStream
     const result = await myAgent.streamText(
       ctx,
       { threadId: options.threadId },
-      { prompt }
+      { prompt: options.messages[options.messages.length - 1]?.content }
     );
-
-    // Return the fullStream for translation to AG-UI events
     return result.fullStream;
   },
 });
@@ -78,68 +54,68 @@ agui.registerRoutes(http, {
 export default http;
 ```
 
-### 3. Configure your frontend
+The `AGUIHandler` translates Vercel AI SDK stream parts into AG-UI protocol events, handling:
 
-Point your AG-UI client (e.g., CopilotKit) to:
-```
-https://YOUR_CONVEX_DEPLOYMENT.convex.site/agui/agent
-```
+- Text message streaming (`TEXT_MESSAGE_START`, `TEXT_MESSAGE_CONTENT`, `TEXT_MESSAGE_END`)
+- Tool calls (`TOOL_CALL_START`, `TOOL_CALL_ARGS`, `TOOL_CALL_END`)
+- Tool results (`TOOL_CALL_RESULT`)
+- Run lifecycle (`RUN_STARTED`, `RUN_FINISHED`, `RUN_ERROR`)
+- Step tracking (`STEP_STARTED`, `STEP_FINISHED`)
+- Extended thinking/reasoning (as custom events)
 
-## Configuration
+### Configuration
 
-```typescript
+```ts
 const agui = new AGUIHandler({
-  pathPrefix: "/custom-path", // default: "/agui"
+  pathPrefix: "/agui", // default, the SSE endpoint will be at /agui/agent
 });
 ```
 
-## AG-UI Events Supported
+### Helper Functions
 
-| Vercel AI SDK Stream Part | AG-UI Event |
-|---------------------------|-------------|
-| `start` | (internal) |
-| `text-start` | `TEXT_MESSAGE_START` |
-| `text-delta` | `TEXT_MESSAGE_CONTENT` |
-| `text-end` | `TEXT_MESSAGE_END` |
-| `tool-call` | `TOOL_CALL_START` + `TOOL_CALL_ARGS` + `TOOL_CALL_END` |
-| `tool-input-start` | `TOOL_CALL_START` |
-| `tool-input-delta` | `TOOL_CALL_ARGS` |
-| `tool-input-end` | `TOOL_CALL_END` |
-| `tool-result` | `TOOL_CALL_RESULT` |
-| `tool-error` | `CUSTOM` (name: "tool-error") |
-| `start-step` | `STEP_STARTED` |
-| `finish-step` | `STEP_FINISHED` |
-| `finish` | (closes open messages) |
-| `error` | `RUN_ERROR` |
-| `reasoning-*` | `CUSTOM` (name: "reasoning-*") |
-| Other | `RAW` |
+```ts
+import {
+  convertAGUIMessagesToPrompt,
+  convertAGUIMessagesToCoreMessages,
+} from "@asaddu/convex-agui";
 
-## Helper Functions
-
-### `convertAGUIMessagesToPrompt(messages)`
-
-Extracts the last user message content as a string prompt:
-
-```typescript
+// Extract the last user message as a prompt string
 const prompt = convertAGUIMessagesToPrompt(options.messages);
-```
 
-### `convertAGUIMessagesToCoreMessages(messages)`
-
-Converts AG-UI messages to Vercel AI SDK CoreMessage format:
-
-```typescript
+// Convert AG-UI messages to Vercel AI SDK CoreMessage format
 const coreMessages = convertAGUIMessagesToCoreMessages(options.messages);
 ```
 
+### AgentExecutorOptions
+
+The `agentExecutor` callback receives these options:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `threadId` | `string` | AG-UI thread ID |
+| `runId` | `string` | AG-UI run ID |
+| `messages` | `AGUIMessage[]` | Messages from the AG-UI client |
+| `tools` | `AGUITool[]` | Frontend tools available from the client |
+| `state` | `unknown` | Shared state from the client |
+| `context` | `unknown[]` | Additional context |
+| `forwardedProps` | `Record<string, unknown>` | Forwarded properties (model, temperature, etc.) |
+
+## How It Works
+
+1. An AG-UI client (like CopilotKit) sends a POST request to `/agui/agent` with a `RunAgentInput` payload
+2. The `AGUIHandler` parses the input and calls your `agentExecutor`
+3. Your executor runs a Convex Agent and returns its `fullStream` (Vercel AI SDK)
+4. The handler translates each stream part into AG-UI protocol events
+5. Events are streamed back to the client as SSE
+
 ## Development
 
-```bash
-npm install
-npm run dev      # Watch mode
-npm run build    # Build
-npm run typecheck # Type check
+```sh
+npm i
+npm run dev
 ```
+
+See [`example/convex/http.ts`](./example/convex/http.ts) for a complete example.
 
 ## License
 

@@ -1,5 +1,5 @@
 import { defineSchema } from "convex/server";
 
-// AG-UI component may not need its own tables
-// State is managed by the parent app's @convex-dev/agent component
+// AG-UI component doesn't need its own tables
+// State is managed by the user's @convex-dev/agent component
 export default defineSchema({});
